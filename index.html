@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML Forge — Convert HTML to Anything</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #090910;
+  --bg2: #111118;
+  --bg3: #17171f;
+  --bg4: #1e1e28;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.1);
+  --accent: #7c3aed;
+  --accent2: #a78bfa;
+  --accent-glow: rgba(124,58,237,0.25);
+  --cyan: #06b6d4;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #475569;
+  --success: #22c55e;
+  --error: #ef4444;
+  --warning: #f59e0b;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+
+/* ── HEADER ── */
+header{display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:52px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#7c3aed,#06b6d4);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.logo-name{font-size:17px;font-weight:700;letter-spacing:-0.5px;color:var(--text)}
+.logo-name em{color:var(--accent2);font-style:normal}
+.logo-tag{font-size:10px;padding:2px 7px;border-radius:20px;background:rgba(124,58,237,0.15);color:var(--accent2);border:1px solid rgba(124,58,237,0.25);letter-spacing:.5px;font-weight:600}
+.header-right{display:flex;align-items:center;gap:10px;margin-left:auto}
+.hbtn{font-size:12px;padding:5px 12px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:.15s}
+.hbtn:hover{border-color:var(--accent2);color:var(--accent2);background:rgba(124,58,237,0.08)}
+
+/* ── MAIN LAYOUT ── */
+.main{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* ── PANELS ── */
+.panel{display:flex;flex-direction:column;overflow:hidden}
+.input-panel{width:48%;border-right:1px solid var(--border);flex-shrink:0}
+.preview-panel{flex:1}
+.panel-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg2);flex-shrink:0;gap:8px}
+.panel-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--text3)}
+.panel-btns{display:flex;gap:6px}
+.pbtn{font-size:11.5px;padding:4px 9px;border-radius:5px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;transition:.15s}
+.pbtn:hover{border-color:rgba(124,58,237,.4);color:var(--accent2);background:rgba(124,58,237,.08)}
+.pbtn.danger:hover{border-color:rgba(239,68,68,.4);color:#fca5a5;background:rgba(239,68,68,.08)}
+.stat{font-size:10.5px;color:var(--text3);font-family:monospace}
+
+/* ── DROP ZONE ── */
+.drop-zone{margin:12px 14px 0;border:1.5px dashed var(--border2);border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:.2s;flex-shrink:0;background:rgba(255,255,255,.01)}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--accent);background:rgba(124,58,237,.05)}
+.drop-icon{font-size:18px;flex-shrink:0}
+.drop-text{font-size:12.5px;color:var(--text2)}
+.drop-text strong{color:var(--accent2);font-weight:600}
+.drop-zone input{display:none}
+
+/* ── CODE AREA ── */
+.editor-wrap{flex:1;padding:10px 14px 14px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+textarea{width:100%;flex:1;min-height:0;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:12px 14px;color:var(--text);font-family:'JetBrains Mono','Fira Code','Cascadia Code','Courier New',monospace;font-size:12.5px;line-height:1.65;resize:none;outline:none;transition:.2s;tab-size:2}
+textarea:focus{border-color:rgba(124,58,237,.4);box-shadow:0 0 0 3px rgba(124,58,237,.1)}
+textarea::placeholder{color:var(--text3)}
+
+/* ── PREVIEW ── */
+.preview-wrap{flex:1;overflow:hidden;position:relative}
+#preview{width:100%;height:100%;border:none;background:#fff}
+.preview-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--text3);pointer-events:none;opacity:0;transition:.3s}
+.preview-empty.show{opacity:1}
+.preview-empty .icon{font-size:40px;opacity:.4}
+
+/* ── BOTTOM BAR ── */
+.bottom-bar{border-top:1px solid var(--border);background:var(--bg2);padding:12px 20px;display:flex;align-items:center;gap:14px;flex-shrink:0;flex-wrap:wrap}
+.fmt-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--text3);white-space:nowrap}
+.fmt-pills{display:flex;gap:6px;flex-wrap:wrap}
+.fmt-pill{padding:6px 13px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:12.5px;font-weight:500;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:5px}
+.fmt-pill:hover{border-color:rgba(124,58,237,.4);color:var(--accent2)}
+.fmt-pill.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 14px var(--accent-glow)}
+.fmt-pill .pill-icon{font-size:13px}
+.spacer{flex:1}
+.convert-btn{display:flex;align-items:center;gap:8px;padding:9px 22px;background:linear-gradient(135deg,#7c3aed,#4f46e5);border:none;border-radius:8px;color:#fff;font-size:13.5px;font-weight:600;cursor:pointer;transition:.2s;white-space:nowrap;letter-spacing:.2px;flex-shrink:0}
+.convert-btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 4px 20px rgba(124,58,237,.45)}
+.convert-btn:active:not(:disabled){transform:translateY(0)}
+.convert-btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%) translateY(8px);background:var(--bg2);border:1px solid var(--border2);border-radius:24px;padding:9px 18px;font-size:13px;display:flex;align-items:center;gap:9px;opacity:0;transition:all .3s;pointer-events:none;z-index:999;white-space:nowrap;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:rgba(34,197,94,.4);color:var(--success)}
+.toast.error{border-color:rgba(239,68,68,.4);color:var(--error)}
+.toast.loading{border-color:rgba(124,58,237,.4);color:var(--accent2)}
+.spinner{width:13px;height:13px;border:2px solid rgba(167,139,250,.25);border-top-color:var(--accent2);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── DOWNLOAD PANEL ── */
+.dl-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1000;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s}
+.dl-overlay.show{opacity:1;pointer-events:all}
+.dl-panel{background:var(--bg2);border:1px solid var(--border2);border-bottom:none;border-radius:16px 16px 0 0;padding:28px 32px 32px;width:100%;max-width:520px;transform:translateY(100%);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.dl-overlay.show .dl-panel{transform:translateY(0)}
+.dl-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.dl-title{font-size:16px;font-weight:700;color:var(--text)}
+.dl-close{background:none;border:1px solid var(--border2);color:var(--text2);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px;transition:.15s}
+.dl-close:hover{border-color:var(--border2);color:var(--text);background:var(--bg3)}
+.dl-file-row{display:flex;align-items:center;gap:12px;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:18px}
+.dl-file-icon{font-size:26px;flex-shrink:0}
+.dl-file-info{flex:1;min-width:0}
+.dl-file-name{font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dl-file-size{font-size:11.5px;color:var(--text3);margin-top:2px}
+.dl-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;background:linear-gradient(135deg,#7c3aed,#4f46e5);border:none;border-radius:10px;color:#fff;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer;transition:.2s;letter-spacing:.2px;margin-bottom:10px}
+.dl-btn:hover{box-shadow:0 4px 20px rgba(124,58,237,.5);filter:brightness(1.08)}
+.dl-hint{font-size:11.5px;color:var(--text3);text-align:center}
+
+/* ── PREVIEW DEVICE CONTROLS ── */
+.preview-mode-btns{display:flex;gap:4px}
+.mode-btn{font-size:11px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text3);cursor:pointer;transition:.15s}
+.mode-btn.active{border-color:rgba(124,58,237,.4);color:var(--accent2);background:rgba(124,58,237,.08)}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.15)}
+
+/* ── QUALITY BADGE ── */
+.quality-wrap{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text3)}
+.quality-wrap select{background:var(--bg3);border:1px solid var(--border);color:var(--text2);border-radius:5px;padding:3px 6px;font-size:12px;outline:none;cursor:pointer}
+.quality-wrap select:focus{border-color:rgba(124,58,237,.4)}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="logo" href="#">
+    <div class="logo-mark">⚡</div>
+    <span class="logo-name">HTML<em>Forge</em></span>
+    <span class="logo-tag">CONVERTER</span>
+  </a>
+  <div class="header-right">
+    <div class="quality-wrap" id="quality-wrap" style="display:none">
+      <span>Quality:</span>
+      <select id="img-quality">
+        <option value="1">Highest</option>
+        <option value="0.92" selected>High</option>
+        <option value="0.75">Medium</option>
+        <option value="0.5">Low</option>
+      </select>
+    </div>
+    <button class="hbtn" onclick="loadExample()">Load Example</button>
+    <button class="hbtn" onclick="copyHTML()">Copy HTML</button>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- INPUT PANEL -->
+  <div class="panel input-panel">
+    <div class="panel-bar">
+      <span class="panel-label">HTML Input</span>
+      <div class="panel-btns">
+        <span class="stat" id="stat-info">0 lines · 0 chars</span>
+        <button class="pbtn" onclick="formatHTML()">Format</button>
+        <button class="pbtn danger" onclick="clearEditor()">Clear</button>
+      </div>
+    </div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <input type="file" id="file-input" accept=".html,.htm">
+      <div class="drop-icon">📂</div>
+      <div class="drop-text">
+        <strong>Click to browse</strong> or drag &amp; drop an HTML file here
+      </div>
+    </div>
+    <div class="editor-wrap">
+      <textarea id="code-editor" spellcheck="false" placeholder="Paste your HTML code here, or drag & drop an .html file above..."></textarea>
+    </div>
+  </div>
+
+  <!-- PREVIEW PANEL -->
+  <div class="panel preview-panel">
+    <div class="panel-bar">
+      <span class="panel-label">Live Preview</span>
+      <div class="preview-mode-btns">
+        <button class="mode-btn active" onclick="setPreviewWidth('100%',this)">Full</button>
+        <button class="mode-btn" onclick="setPreviewWidth('768px',this)">Tablet</button>
+        <button class="mode-btn" onclick="setPreviewWidth('375px',this)">Mobile</button>
+      </div>
+    </div>
+    <div class="preview-wrap" id="preview-wrap">
+      <div class="preview-empty show" id="preview-empty">
+        <div class="icon">👁</div>
+        <span style="font-size:13px">Your preview will appear here</span>
+      </div>
+      <iframe id="preview" title="HTML Preview" sandbox="allow-scripts allow-same-origin"></iframe>
+    </div>
+  </div>
+
+</div>
+
+<!-- BOTTOM BAR -->
+<div class="bottom-bar">
+  <span class="fmt-label">Export as</span>
+  <div class="fmt-pills" id="fmt-pills">
+    <button class="fmt-pill active" data-fmt="pdf" onclick="selectFormat(this)"><span class="pill-icon">📄</span>PDF</button>
+    <button class="fmt-pill" data-fmt="png" onclick="selectFormat(this)"><span class="pill-icon">🖼</span>PNG</button>
+    <button class="fmt-pill" data-fmt="jpeg" onclick="selectFormat(this)"><span class="pill-icon">📷</span>JPEG</button>
+    <button class="fmt-pill" data-fmt="word" onclick="selectFormat(this)"><span class="pill-icon">📝</span>Word</button>
+    <button class="fmt-pill" data-fmt="svg" onclick="selectFormat(this)"><span class="pill-icon">✦</span>SVG</button>
+    <button class="fmt-pill" data-fmt="html" onclick="selectFormat(this)"><span class="pill-icon">💾</span>HTML</button>
+  </div>
+  <div class="spacer"></div>
+  <button class="convert-btn" id="convert-btn" onclick="convert()">
+    <span id="btn-text">Convert &amp; Download</span>
+  </button>
+</div>
+
+<!-- DOWNLOAD PANEL -->
+<div class="dl-overlay" id="dl-overlay" onclick="closeDlPanel(event)">
+  <div class="dl-panel">
+    <div class="dl-top">
+      <span class="dl-title">✅ File Ready to Download</span>
+      <button class="dl-close" onclick="closeDlPanel()">Dismiss</button>
+    </div>
+    <div class="dl-file-row">
+      <div class="dl-file-icon" id="dl-icon">📄</div>
+      <div class="dl-file-info">
+        <div class="dl-file-name" id="dl-name">document.pdf</div>
+        <div class="dl-file-size" id="dl-size">Calculating…</div>
+      </div>
+    </div>
+    <a class="dl-btn" id="dl-link" href="#" download="">⬇&nbsp;&nbsp;Download File</a>
+    <div class="dl-hint">If download doesn't start automatically, right-click the button → <strong>Save link as…</strong></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="spinner" id="toast-spinner" style="display:none"></div>
+  <span id="toast-msg"></span>
+</div>
+
+<script>
+const editor   = document.getElementById('code-editor');
+const preview  = document.getElementById('preview');
+const toastEl  = document.getElementById('toast');
+const toastMsg = document.getElementById('toast-msg');
+const toastSpin= document.getElementById('toast-spinner');
+const statInfo = document.getElementById('stat-info');
+const dropZone = document.getElementById('drop-zone');
+let selectedFmt = 'pdf';
+let toastTimer  = null;
+let previewTimer= null;
+
+/* ─── FORMAT SELECT ─── */
+function selectFormat(btn) {
+  document.querySelectorAll('.fmt-pill').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  selectedFmt = btn.dataset.fmt;
+  const qw = document.getElementById('quality-wrap');
+  qw.style.display = (selectedFmt === 'jpeg') ? 'flex' : 'none';
+}
+
+/* ─── TOAST ─── */
+function showToast(msg, type='loading', duration=0) {
+  clearTimeout(toastTimer);
+  toastEl.className = 'toast show ' + type;
+  toastMsg.textContent = msg;
+  toastSpin.style.display = (type === 'loading') ? 'block' : 'none';
+  if (duration) toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+}
+function hideToast() { toastEl.classList.remove('show'); }
+
+/* ─── LIVE PREVIEW ─── */
+function updatePreview() {
+  const html = editor.value.trim();
+  const empty = document.getElementById('preview-empty');
+  if (!html) { preview.srcdoc = ''; empty.classList.add('show'); return; }
+  empty.classList.remove('show');
+  preview.srcdoc = html;
+  updateStat();
+}
+
+editor.addEventListener('input', () => {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(updatePreview, 350);
+  updateStat();
+});
+
+function updateStat() {
+  const v = editor.value;
+  const lines = v ? v.split('\n').length : 0;
+  statInfo.textContent = `${lines.toLocaleString()} lines · ${v.length.toLocaleString()} chars`;
+}
+
+/* ─── PREVIEW WIDTH ─── */
+function setPreviewWidth(w, btn) {
+  preview.style.width = w;
+  preview.style.margin = w === '100%' ? '0' : '0 auto';
+  document.getElementById('preview-wrap').style.overflowX = w === '100%' ? 'hidden' : 'auto';
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+/* ─── FILE UPLOAD ─── */
+document.getElementById('file-input').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (file) readFile(file);
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && (file.name.endsWith('.html') || file.name.endsWith('.htm'))) readFile(file);
+  else showToast('Please drop an .html file', 'error', 3000);
+});
+
+function readFile(file) {
+  const reader = new FileReader();
+  reader.onload = ev => {
+    editor.value = ev.target.result;
+    updatePreview();
+    showToast(`Loaded: ${file.name}`, 'success', 2500);
+  };
+  reader.readAsText(file);
+}
+
+/* ─── HELPERS ─── */
+function clearEditor() {
+  if (editor.value && !confirm('Clear the editor?')) return;
+  editor.value = '';
+  updatePreview();
+}
+
+function copyHTML() {
+  if (!editor.value) return showToast('Nothing to copy', 'error', 2000);
+  navigator.clipboard.writeText(editor.value).then(() => showToast('Copied to clipboard!', 'success', 2000));
+}
+
+function formatHTML() {
+  const v = editor.value.trim();
+  if (!v) return;
+  try {
+    // Simple indent formatter using regex
+    let depth = 0;
+    const indent = '  ';
+    const VOID = /^<(area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)/i;
+    const lines = v
+      .replace(/>\s*</g, '>\n<')
+      .split('\n')
+      .map(l => l.trim())
+      .filter(Boolean);
+    const result = lines.map(line => {
+      if (/^<\//.test(line)) depth = Math.max(0, depth - 1);
+      const out = indent.repeat(depth) + line;
+      if (/^<[^/!]/.test(line) && !VOID.test(line) && !line.includes('/>') && !/<\//.test(line)) depth++;
+      return out;
+    });
+    editor.value = result.join('\n');
+    showToast('Formatted!', 'success', 1800);
+  } catch(e) { showToast('Could not format HTML', 'error', 2000); }
+}
+
+/* ─── RENDER HELPER ─── */
+async function renderToCanvas(htmlContent, width=1200) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlContent, 'text/html');
+  const styles = [...doc.querySelectorAll('style')].map(s => s.textContent).join('\n');
+  const bodyHTML = doc.body ? doc.body.innerHTML : htmlContent;
+
+  const wrap = document.createElement('div');
+  wrap.style.cssText = `position:fixed;left:-9999px;top:0;width:${width}px;background:#fff;font-family:system-ui,sans-serif;`;
+  if (styles) {
+    const s = document.createElement('style');
+    s.textContent = styles;
+    wrap.appendChild(s);
+  }
+  const inner = document.createElement('div');
+  inner.innerHTML = bodyHTML;
+  wrap.appendChild(inner);
+  document.body.appendChild(wrap);
+
+  // Let images load
+  await Promise.all([...wrap.querySelectorAll('img')].map(img =>
+    img.complete ? Promise.resolve() : new Promise(r => { img.onload = r; img.onerror = r; })
+  ));
+  await new Promise(r => setTimeout(r, 80));
+
+  const canvas = await html2canvas(wrap, {
+    scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
+    width: width, scrollX: 0, scrollY: 0
+  });
+  document.body.removeChild(wrap);
+  return canvas;
+}
+
+/* ─── CONVERT ─── */
+async function convert() {
+  const html = editor.value.trim();
+  if (!html) return showToast('Paste or load some HTML first', 'error', 3000);
+
+  const btn = document.getElementById('convert-btn');
+  btn.disabled = true;
+
+  const labels = {pdf:'PDF',png:'PNG image',jpeg:'JPEG image',word:'Word document',svg:'SVG',html:'HTML file'};
+  showToast(`Generating ${labels[selectedFmt]}…`);
+
+  try {
+    if (selectedFmt === 'html') await exportHTML(html);
+    else if (selectedFmt === 'word') exportWord(html);
+    else if (selectedFmt === 'pdf') await exportPDF(html);
+    else if (selectedFmt === 'png') await exportImage(html, 'png');
+    else if (selectedFmt === 'jpeg') await exportImage(html, 'jpeg');
+    else if (selectedFmt === 'svg') await exportSVG(html);
+
+    showToast(`✓ Downloaded as ${selectedFmt.toUpperCase()}!`, 'success', 3000);
+  } catch(err) {
+    console.error(err);
+    showToast('Conversion failed — check console for details', 'error', 4000);
+  }
+
+  btn.disabled = false;
+}
+
+/* ─── DL PANEL ─── */
+let currentBlobUrl = null;
+const FMT_ICONS = {pdf:'📄',png:'🖼️',jpeg:'📷',word:'📝',svg:'✦',html:'💾'};
+const FMT_NAMES = {pdf:'document.pdf',png:'image.png',jpeg:'image.jpg',word:'document.doc',svg:'image.svg',html:'document.html'};
+
+function showDlPanel(blob, fmt) {
+  if (currentBlobUrl) URL.revokeObjectURL(currentBlobUrl);
+  currentBlobUrl = URL.createObjectURL(blob);
+
+  const filename = FMT_NAMES[fmt] || 'file';
+  document.getElementById('dl-icon').textContent = FMT_ICONS[fmt] || '📄';
+  document.getElementById('dl-name').textContent = filename;
+  document.getElementById('dl-size').textContent = formatBytes(blob.size);
+
+  const link = document.getElementById('dl-link');
+  link.href = currentBlobUrl;
+  link.download = filename;
+
+  document.getElementById('dl-overlay').classList.add('show');
+
+  // Try auto-click download as best-effort
+  try { link.click(); } catch(e) {}
+}
+
+function closeDlPanel(e) {
+  if (e && e.target !== document.getElementById('dl-overlay')) return;
+  document.getElementById('dl-overlay').classList.remove('show');
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1024/1024).toFixed(2) + ' MB';
+}
+
+/* ─── EXPORT: HTML ─── */
+async function exportHTML(html) {
+  const blob = new Blob([html], {type:'text/html'});
+  showDlPanel(blob, 'html');
+}
+
+/* ─── EXPORT: WORD ─── */
+function exportWord(html) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  const styles = [...doc.querySelectorAll('style')].map(s => s.outerHTML).join('');
+  const body   = doc.body ? doc.body.innerHTML : html;
+  const wordHtml = `<html xmlns:o='urn:schemas-microsoft-com:office:office'
+    xmlns:w='urn:schemas-microsoft-com:office:word'
+    xmlns='http://www.w3.org/TR/REC-html40'>
+  <head><meta charset='utf-8'>
+  <meta http-equiv='Content-Type' content='text/html; charset=utf-8'>
+  <!--[if gte mso 9]><xml><w:WordDocument><w:View>Normal</w:View>
+  <w:Zoom>0</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+  <style>body{font-family:Calibri,sans-serif;font-size:11pt;}</style>
+  ${styles}
+  </head><body>${body}</body></html>`;
+  const blob = new Blob(['\uFEFF', wordHtml], {type:'application/msword'});
+  showDlPanel(blob, 'word');
+}
+
+/* ─── EXPORT: PDF ─── */
+async function exportPDF(html) {
+  const canvas = await renderToCanvas(html, 1240);
+  const {jsPDF} = window.jspdf;
+  const pdf = new jsPDF({orientation:'portrait', unit:'mm', format:'a4'});
+  const pW = pdf.internal.pageSize.getWidth();
+  const pH = pdf.internal.pageSize.getHeight();
+  const imgData = canvas.toDataURL('image/jpeg', 0.95);
+  const imgH = (canvas.height * pW) / canvas.width;
+  let left = imgH, pos = 0;
+  pdf.addImage(imgData, 'JPEG', 0, pos, pW, imgH);
+  left -= pH;
+  while (left > 0) {
+    pos = left - imgH; pdf.addPage();
+    pdf.addImage(imgData, 'JPEG', 0, pos, pW, imgH);
+    left -= pH;
+  }
+  const blob = pdf.output('blob');
+  showDlPanel(blob, 'pdf');
+}
+
+/* ─── EXPORT: IMAGE ─── */
+async function exportImage(html, fmt) {
+  const q = parseFloat(document.getElementById('img-quality').value);
+  const canvas = await renderToCanvas(html, 1440);
+  const type = fmt === 'jpeg' ? 'image/jpeg' : 'image/png';
+  const quality = fmt === 'jpeg' ? q : undefined;
+  return new Promise(resolve => {
+    canvas.toBlob(blob => { showDlPanel(blob, fmt); resolve(); }, type, quality);
+  });
+}
+
+/* ─── EXPORT: SVG ─── */
+async function exportSVG(html) {
+  const canvas = await renderToCanvas(html, 1200);
+  const w = Math.round(canvas.width / 2);
+  const h = Math.round(canvas.height / 2);
+  const dataURL = canvas.toDataURL('image/png');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <title>Converted HTML</title>
+  <image href="${dataURL}" x="0" y="0" width="${w}" height="${h}"/>
+</svg>`;
+  const blob = new Blob([svg], {type:'image/svg+xml'});
+  showDlPanel(blob, 'svg');
+}
+
+/* ─── EXAMPLE HTML ─── */
+function loadExample() {
+  editor.value = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sample Document</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #f0f4ff;
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+    .page {
+      max-width: 820px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 4px 40px rgba(0,0,0,.10);
+    }
+    .hero {
+      background: linear-gradient(135deg, #6366f1, #7c3aed);
+      padding: 48px 48px 40px;
+      color: #fff;
+    }
+    .hero h1 { font-size: 2.4rem; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px; }
+    .hero p  { font-size: 1.05rem; opacity: .85; max-width: 520px; }
+    .content { padding: 40px 48px; }
+    .section-title {
+      font-size: .75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 1.5px; color: #7c3aed; margin-bottom: 16px;
+    }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 36px; }
+    .card {
+      background: #f8f7ff; border: 1px solid #e5e3ff;
+      border-radius: 12px; padding: 20px;
+    }
+    .card-icon { font-size: 24px; margin-bottom: 10px; }
+    .card h3 { font-size: 1rem; font-weight: 700; color: #1e1b4b; margin-bottom: 6px; }
+    .card p  { font-size: .875rem; color: #6b7280; line-height: 1.55; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th { text-align: left; padding: 10px 14px; background: #f5f3ff; color: #4f46e5; font-weight: 700; }
+    td { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; color: #374151; }
+    tr:last-child td { border-bottom: none; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 20px;
+      font-size: .78rem; font-weight: 600;
+    }
+    .badge.green  { background: #dcfce7; color: #166534; }
+    .badge.blue   { background: #dbeafe; color: #1e40af; }
+    .badge.purple { background: #ede9fe; color: #5b21b6; }
+    footer { background: #fafafa; border-top: 1px solid #f0f0f0; padding: 20px 48px; font-size: .8rem; color: #9ca3af; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="hero">
+      <h1>HTML Forge ⚡</h1>
+      <p>Convert this sample document to PDF, PNG, Word, or SVG — instantly in your browser.</p>
+    </div>
+    <div class="content">
+      <p class="section-title">Features</p>
+      <div class="cards">
+        <div class="card">
+          <div class="card-icon">📄</div>
+          <h3>PDF Export</h3>
+          <p>Multi-page PDF with accurate layout and typography from any HTML document.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🖼</div>
+          <h3>Image Export</h3>
+          <p>High-resolution PNG or JPEG screenshots of your full HTML page.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📝</div>
+          <h3>Word Export</h3>
+          <p>Download as a .doc file you can open and edit in Microsoft Word.</p>
+        </div>
+      </div>
+      <p class="section-title">Format Comparison</p>
+      <table>
+        <thead>
+          <tr><th>Format</th><th>Editable</th><th>Print-ready</th><th>Use Case</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>PDF</td><td><span class="badge blue">Limited</span></td><td><span class="badge green">Yes</span></td><td>Reports, sharing, printing</td></tr>
+          <tr><td>PNG / JPEG</td><td><span class="badge blue">No</span></td><td><span class="badge green">Yes</span></td><td>Thumbnails, social media, slides</td></tr>
+          <tr><td>Word (.doc)</td><td><span class="badge green">Yes</span></td><td><span class="badge green">Yes</span></td><td>Drafts, collaborative editing</td></tr>
+          <tr><td>SVG</td><td><span class="badge purple">Vector</span></td><td><span class="badge green">Yes</span></td><td>Scalable graphics, icons</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <footer>Generated with HTML Forge · Open-source browser converter</footer>
+  </div>
+</body>
+</html>`;
+  updatePreview();
+  showToast('Example loaded!', 'success', 2000);
+}
+
+/* ─── INIT ─── */
+loadExample();
+</script>
+</body>
+</html>
